@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'dart:ui' show DisplayFeature;
 
+const Duration _kDefaultTransitionDuration = Duration(milliseconds: 250);
+const Duration _kDefaultReverseTransitionDuration = Duration(milliseconds: 200);
+
 /// A custom route that displays a modal bottom sheet with Hero animation support.
 ///
 /// This route extends [PageRoute] to provide a modal bottom sheet that properly
@@ -42,9 +45,9 @@ class DupeModalBottomSheetRoute<T> extends PageRoute<T> {
     this.modalBarrierColor,
     super.requestFocus,
   })  : transitionDuration =
-            sheetAnimationStyle?.duration ?? const Duration(milliseconds: 250),
+            sheetAnimationStyle?.duration ?? _kDefaultTransitionDuration,
         reverseTransitionDuration = sheetAnimationStyle?.reverseDuration ??
-            const Duration(milliseconds: 200);
+            _kDefaultReverseTransitionDuration;
 
   /// A builder function that creates the content of the bottom sheet.
   final WidgetBuilder builder;
@@ -127,6 +130,7 @@ class DupeModalBottomSheetRoute<T> extends PageRoute<T> {
   @override
   bool get opaque => false;
 
+  /// The animation controller for the bottom sheet transition.
   AnimationController? _animationController;
 
   @override
