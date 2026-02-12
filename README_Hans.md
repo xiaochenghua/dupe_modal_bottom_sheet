@@ -5,8 +5,6 @@
 
 一个支持完整 **Hero 动画**的 Flutter 底部弹窗组件，同时保持与 Flutter 标准 `showModalBottomSheet` 100% API 兼容。
 
-[English Documentation](README.md)
-
 ## 为什么选择 Dupe Modal Bottom Sheet？
 
 Flutter 内置的 `showModalBottomSheet` 由于使用了 `ModalRoute` 实现，无法正确支持 Hero 动画。本组件通过使用自定义 `PageRoute` 解决了这个问题：

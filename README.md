@@ -5,7 +5,7 @@
 
 A Flutter package that provides a modal bottom sheet with full **Hero animation support**, while maintaining 100% API compatibility with Flutter's standard `showModalBottomSheet`.
 
-[中文文档](README_Hans.md)
+[中文文档](https://github.com/xiaochenghua/dupe_modal_bottom_sheet/blob/master/README_Hans.md)
 
 ## Why Dupe Modal Bottom Sheet?
 
