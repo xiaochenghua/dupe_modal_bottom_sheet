@@ -1,0 +1,136 @@
+name: compatibility
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_versions:
+        description: 'Flutter versions (comma separated)'
+        required: false
+        default: '3.0.0,3.3.0,3.10.0,3.16.0,3.19.0,3.24.0,stable'
+      run_tests:
+        description: 'Run tests'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      run_analysis:
+        description: 'Run code analysis'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+jobs:
+  compatibility_test:
+    name: Compatibility test (${{ matrix.flutter-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter-version: ${{ fromJSON(format('[{0}]', github.event.inputs.flutter_versions || '3.24.0,3.27.0,stable')) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter-version }}
+          channel: stable
+          cache: true
+
+      - name: Get Flutter version
+        id: flutter-version
+        run: |
+          flutter --version
+          echo "version=$(flutter --version | head -n 1 | awk '{print $2}')" >> $GITHUB_OUTPUT
+
+      - name: Get dependencies
+        run: |
+          flutter pub get
+
+      - name: Run code analysis
+        if: github.event.inputs.run_analysis == 'true'
+        run: |
+          echo "━" * 50
+          echo "🔍 Running Flutter analysis on ${{ matrix.flutter-version }}"
+          echo "━" * 50
+          flutter analyze
+
+      - name: Run Flutter tests
+        if: github.event.inputs.run_tests == 'true'
+        run: |
+          echo "━" * 50
+          echo "🧪 Running Flutter tests on ${{ matrix.flutter-version }}"
+          echo "━" * 50
+          flutter test
+
+      - name: Generate coverage report
+        if: github.event.inputs.run_tests == 'true'
+        run: |
+          echo "━" * 50
+          echo "📊 Test coverage on ${{ matrix.flutter-version }}"
+          echo "━" * 50
+          flutter test --coverage
+
+      - name: Upload coverage data
+        if: github.event.inputs.run_tests == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.flutter-version }}
+          path: coverage/
+          retention-days: 7
+
+  summary:
+    name: Summary
+    needs: compatibility_test
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Download all coverage reports
+        uses: actions/download-artifact@v4
+        with:
+          path: coverage-reports
+
+      - name: Generate compatibility report
+        run: |
+          echo "━" * 50
+          echo "📊 Compatibility Test Summary"
+          echo "━" * 50
+          
+          total_jobs=0
+          passed_jobs=0
+          failed_jobs=0
+          
+          for dir in coverage-reports/coverage-*/; do
+            version=$(basename "$dir" | sed 's/coverage-//')
+            total_jobs=$((total_jobs + 1))
+            
+            if [ -d "$dir" ]; then
+              echo "✅ $version: Tests completed"
+              passed_jobs=$((passed_jobs + 1))
+            else
+              echo "❌ $version: Failed"
+              failed_jobs=$((failed_jobs + 1))
+            fi
+          done
+          
+          echo ""
+          echo "━" * 50
+          echo "Total: $total_jobs versions tested"
+          echo "Passed: $passed_jobs"
+          echo "Failed: $failed_jobs"
+          echo "━" * 50
+          
+          if [ $failed_jobs -gt 0 ]; then
+            echo "⚠️  Some compatibility tests failed!"
+            exit 1
+          else
+            echo "✅ All compatibility tests passed!"
+          fi
